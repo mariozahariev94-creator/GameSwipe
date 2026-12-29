@@ -133,9 +133,8 @@ function setTab(t){tab=t;document.getElementById("discoverTab").classList.toggle
 document.getElementById("discoverTab").onclick=()=>setTab("discover");
 document.getElementById("likedTab").onclick=()=>setTab("liked");
 function next(like){const gameIndex=activeGameIndex;if(gameIndex==null)return;if(like&&!liked.includes(gameIndex))liked.push(gameIndex);else if(!like)passed++;save();index++;render()}
-function render(){
- const existingFilter=document.getElementById("filter");
- if(tab==="discover"&&existingFilter&&existingFilter.value)filter=existingFilter.value;
+function render(forcedFilter){
+ if(typeof forcedFilter==="string")filter=forcedFilter;
  save();
  if(tab==="liked"){
   const items=liked.map(i=>games[i]).filter(Boolean);
@@ -173,7 +172,7 @@ function render(){
  app.innerHTML=`<div class="row"><b>${tr("headline")}</b><span class="muted small">${current?index+1:0} / ${matches.length}</span></div>
  <div class="progress"><div class="bar" style="width:${matches.length?Math.min(index/matches.length*100,100):0}%"></div></div>
  <select id="filter"><option value="All">${tr("all")}</option><option value="CO-OP">${tr("coop")}</option><option value="Single Player">${tr("single")}</option><option value="HORROR">${tr("horror")}</option><option value="RPG">${tr("rpg")}</option><option value="Family games">${tr("family")}</option><option value="Action">${lang==="bg"?"Екшън":"Action"}</option><option value="Adventure">${lang==="bg"?"Приключенски":"Adventure"}</option><option value="Strategy">${lang==="bg"?"Стратегия":"Strategy"}</option><option value="Simulation">${lang==="bg"?"Симулация":"Simulation"}</option><option value="Racing">${lang==="bg"?"Състезателни":"Racing"}</option><option value="Sports">${lang==="bg"?"Спортни":"Sports"}</option><option value="Sandbox">Sandbox</option></select>`;
- const sel=document.getElementById("filter");sel.value=filter;const applyFilter=()=>{filter=sel.value;index=0;render()};sel.onchange=applyFilter;sel.oninput=applyFilter;
+ const sel=document.getElementById("filter");sel.value=filter;const applyFilter=e=>{const chosen=(e&&e.target?e.target:sel).value;index=0;render(chosen)};sel.addEventListener("change",applyFilter);sel.addEventListener("input",applyFilter);
  app.innerHTML+=`<form class="steam-search" id="steamSearchForm"><input id="steamSearchInput" type="search" placeholder="${tr("searchPlaceholder")}" autocomplete="off"><button type="submit">${tr("searchButton")}</button></form><div class="steam-results" id="steamResults">${searchMessage?'<div class="muted small">'+searchMessage+'</div>':searchResults.map((item,i)=>'<button type="button" class="steam-result" data-steam-result="'+i+'"><img src="'+item.tiny_image+'" alt=""><span>'+item.name+'<small>Steam · App ID '+item.id+'</small></span></button>').join("")}</div>`;
  const searchForm=document.getElementById("steamSearchForm");
  searchForm.onsubmit=async e=>{e.preventDefault();const q=document.getElementById("steamSearchInput").value.trim();if(!q)return;searchMessage=tr("searching");searchResults=[];render();try{const apiLang=lang==="en"?"english":"bulgarian";const response=await fetch("https://proxy.cors.dev/https://store.steampowered.com/api/storesearch/?term="+encodeURIComponent(q)+"&cc=bg&l="+apiLang,{credentials:"omit"});if(!response.ok)throw new Error("Steam search failed");const data=await response.json();searchResults=(data.items||[]).filter(x=>x.type==="app").slice(0,8);searchMessage=searchResults.length?"":tr("noResults");}catch(err){console.warn(err);searchMessage=tr("searchError")}render()};
