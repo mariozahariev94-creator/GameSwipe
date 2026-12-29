@@ -124,7 +124,7 @@ async function loadSteamData(g){
 }
 
 let liked=JSON.parse(localStorage.getItem("gameswipe-liked")||"[]");
-document.getElementById("languageToggle").onclick=()=>{lang=lang==="bg"?"en":"bg";localStorage.setItem("gameswipe-language",lang);document.documentElement.lang=lang;document.getElementById("languageToggle").textContent=lang==="bg"?"EN":"БГ";document.querySelector("[data-i18n=discover]").textContent=tr("discover");document.querySelector("[data-i18n=myGames]").textContent=tr("myGames");document.querySelector("footer").textContent=tr("footer");games.forEach(g=>{g.desc="";g.steamLoading=false});render()};
+document.getElementById("languageToggle").onclick=()=>{lang=lang==="bg"?"en":"bg";localStorage.setItem("gameswipe-language",lang);document.documentElement.lang=lang;document.getElementById("languageToggle").textContent=lang==="bg"?"EN":"БГ";document.querySelector("[data-i18n=discover]").textContent=tr("discover");document.querySelector("[data-i18n=myGames]").textContent=tr("myGames");document.querySelector("footer").textContent=tr("footer");Object.keys(steamCache).forEach(k=>delete steamCache[k]);games.forEach(g=>{g.desc="";g.steamLoading=false});render()};
 document.getElementById("languageToggle").textContent=lang==="bg"?"EN":"БГ";document.documentElement.lang=lang;document.querySelector("[data-i18n=discover]").textContent=tr("discover");document.querySelector("[data-i18n=myGames]").textContent=tr("myGames");document.querySelector("footer").textContent=tr("footer");
 const app=document.getElementById("app");
 const save=()=>{localStorage.setItem("gameswipe-liked",JSON.stringify(liked));document.getElementById("likedCount").textContent=liked.length};
