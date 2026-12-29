@@ -143,14 +143,24 @@ restoreCatalogCache();
 
 async function translateDescriptionToBulgarian(value){
  if(!value||/[А-Яа-яЁё]/.test(value))return value;
- const cacheKey="gameswipe-bg-translation-"+value;
+ const cacheKey="gameswipe-bg-translation-v2-"+value;
  try{
   const cached=localStorage.getItem(cacheKey);if(cached)return cached;
-  const url="https://proxy.cors.dev/https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=bg&dt=t&q="+encodeURIComponent(value);
-  const response=await fetch(url,{credentials:"omit"});if(!response.ok)throw new Error("Translation request failed");
-  const data=await response.json();
-  const translated=(data[0]||[]).map(part=>part[0]||"").join("");
-  if(translated){localStorage.setItem(cacheKey,translated);return translated}
+  const endpoints=[
+   "https://proxy.cors.dev/https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=bg&dt=t&q="+encodeURIComponent(value),
+   "https://proxy.cors.dev/https://api.mymemory.translated.net/get?q="+encodeURIComponent(value)+"&langpair=en|bg"
+  ];
+  for(const url of endpoints){
+   try{
+    const response=await fetch(url,{credentials:"omit"});if(!response.ok)continue;
+    const data=await response.json();
+    const translated=Array.isArray(data[0])?(data[0]||[]).map(part=>part[0]||"").join(""):data.responseData&&data.responseData.translatedText||"";
+    if(translated&&translated.trim()&&!/QUERY LENGTH LIMIT|MYMEMORY WARNING/i.test(translated)){
+     const clean=translated.replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
+     localStorage.setItem(cacheKey,clean);return clean;
+    }
+   }catch(error){console.warn("Translation provider unavailable",error)}
+  }
  }catch(error){console.warn("Bulgarian description translation unavailable",error)}
  return value;
 }
