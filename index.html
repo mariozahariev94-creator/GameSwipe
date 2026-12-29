@@ -316,4 +316,98 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")authBackdrop.classLi
 render();
 if(catalogPage===0&&games.length<1000)loadSteamCatalogPage();
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyATbRrgFGTFC0i1vbQ3ViW4fdiZs0Z3r8s",
+  authDomain: "gameswipe-cf725.firebaseapp.com",
+  projectId: "gameswipe-cf725",
+  storageBucket: "gameswipe-cf725.firebasestorage.app",
+  messagingSenderId: "886558813142",
+  appId: "1:886558813142:web:baf60a29642143b103d277",
+  measurementId: "G-44ZVZD1MTL"
+};
+
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+
+const loginButton = document.getElementById("loginOpen");
+const googleButton = document.getElementById("googleLogin");
+const authTitle = document.getElementById("authTitle");
+const authIntro = document.querySelector(".auth-dialog > p");
+const authStatus = document.getElementById("authStatus");
+const authClose = document.getElementById("authClose");
+
+function showAuthMessage(message, isError = false) {
+  authStatus.hidden = false;
+  authStatus.textContent = message;
+  authStatus.style.color = isError ? "#ff9b9b" : "#a8f0ce";
+}
+function showSignedOutDialog() {
+  authTitle.textContent = "Добре дошъл в GameSwipe";
+  authIntro.textContent = "Влез, за да имаш достъп до своя профил и запазените игри.";
+  googleButton.hidden = false;
+  googleButton.disabled = false;
+  googleButton.textContent = "G  Продължи с Google";
+  authClose.textContent = "Затвори";
+  authStatus.hidden = true;
+}
+googleButton.onclick = async () => {
+  googleButton.disabled = true;
+  googleButton.textContent = "Свързване с Google…";
+  authStatus.hidden = true;
+  try {
+    await signInWithPopup(auth, provider);
+    authStatus.hidden = true;
+    document.getElementById("authBackdrop").classList.remove("open");
+  } catch (error) {
+    console.error("Google sign-in failed:", error);
+    const messages = {
+      "auth/unauthorized-domain": "Този домейн още не е разрешен във Firebase Authentication. Добави gameswipe.mariozahariev94.workers.dev в Authorized domains.",
+      "auth/popup-closed-by-user": "Прозорецът за вход беше затворен преди завършване.",
+      "auth/popup-blocked": "Браузърът блокира прозореца. Разреши pop-ups за сайта и опитай отново.",
+      "auth/cancelled-popup-request": "Заявката за вход беше отменена. Опитай отново."
+    };
+    showAuthMessage(messages[error.code] || "Входът не беше завършен. Опитай отново. (" + (error.code || "unknown") + ")", true);
+  } finally {
+    googleButton.disabled = false;
+    googleButton.textContent = "G  Продължи с Google";
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    loginButton.textContent = "Профил";
+    authTitle.textContent = "Здравей, " + (user.displayName || "приятелю") + "!";
+    authIntro.textContent = user.email || "Влязъл си успешно с Google.";
+    googleButton.hidden = true;
+    authClose.textContent = "Изход";
+    authStatus.hidden = false;
+    authStatus.style.color = "#a8f0ce";
+    authStatus.textContent = "Успешно влизане в GameSwipe.";
+    authClose.onclick = async () => {
+      try {
+        await signOut(auth);
+        document.getElementById("authBackdrop").classList.remove("open");
+      } catch (error) {
+        showAuthMessage("Неуспешен изход. Опитай отново.", true);
+      }
+    };
+  } else {
+    loginButton.textContent = "Вход";
+    showSignedOutDialog();
+    authClose.onclick = () => document.getElementById("authBackdrop").classList.remove("open");
+  }
+});
+loginButton.onclick = () => {
+  document.getElementById("authBackdrop").classList.add("open");
+  if (!auth.currentUser) showSignedOutDialog();
+};
+</script>
+
 </body></html>
