@@ -29,11 +29,11 @@ footer{text-align:center;color:#777e90;font-size:11px;margin-top:28px;letter-spa
 <div class="wrap">
 <header class="top">
  <div class="brand"><div class="logo">🎮</div><div><h1>GameSwipe</h1><div class="sub">DISCOVER YOUR NEXT GAME</div></div></div>
- <span class="beta">BETA 0.2</span>
+ <div style="display:flex;align-items:center;gap:8px"><button class="secondary" id="languageToggle" style="padding:7px 10px;font-size:12px">EN</button><span class="beta">BETA 0.2</span></div>
 </header>
 <nav class="tabs">
- <button id="discoverTab" class="active">⌖ Discover</button>
- <button id="likedTab">♥ My games <span id="likedCount">0</span></button>
+ <button id="discoverTab" class="active">⌖ <span data-i18n="discover">Откриване</span></button>
+ <button id="likedTab">♥ <span data-i18n="myGames">Моите игри</span> <span id="likedCount">0</span></button>
 </nav>
 <main id="app"></main>
 <footer>GAMESWIPE · YOUR NEXT ADVENTURE STARTS HERE</footer>
@@ -53,10 +53,46 @@ const games=[
  {appid:1641700,name:"Moving Out 2",genre:"Family · Co-op",platform:"PC · PlayStation · Xbox · Switch",desc:"",players:"1–4 играчи",rating:"",tag:"CO-OP",family:true,art:"linear-gradient(135deg,#65745c,#26322e)",symbol:"📦"}
 ];
 let index=0,passed=0,filter="All",tab="discover";
+let lang=localStorage.getItem("gameswipe-language")||"bg";
+const words={
+ bg:{discover:"Откриване",myGames:"Моите игри",headline:"Открий следващото си приключение",all:"Всички",coop:"Кооперативни",single:"Единична игра",horror:"Ужаси",rpg:"Ролеви игри",family:"Семейни игри",featured:"ПРЕПОРЪЧАНА ИГРА",steam:"Виж в Steam Store ↗",steamInfo:"Информация от Steam",likes:"харесани",remove:"Премахни",clear:"Изчисти списъка",emptyTitle:"Все още нямаш харесани игри.",emptyText:"Отиди в Discover и натисни ♥ на заглавията, които ти допадат.",browse:"Разгледай игрите",allDone:"Разгледа всички игри!",liked:"Харесани",skipped:"Пропуснати",restart:"Започни отначало",pass:"Пропусни",like:"Харесай",hint:"← Пропусни · Харесай →",free:"Безплатна",footer:"GAMESWIPE · ТВОЕТО СЛЕДВАЩО ПРИКЛЮЧЕНИЕ ЗАПОЧВА ТУК",singlePlayer:"Един играч"},
+ en:{discover:"Discover",myGames:"My games",headline:"Discover your next adventure",all:"All",coop:"Co-op",single:"Single Player",horror:"Horror",rpg:"RPG",family:"Family games",featured:"FEATURED GAME",steam:"View on Steam Store ↗",steamInfo:"Steam information",likes:"liked",remove:"Remove",clear:"Clear list",emptyTitle:"You haven't liked any games yet.",emptyText:"Go to Discover and press ♥ on games you like.",browse:"Explore games",allDone:"You've discovered all games!",liked:"Liked",skipped:"Skipped",restart:"Start over",pass:"Pass",like:"Like",hint:"← Pass · Like →",free:"Free",footer:"GAMESWIPE · YOUR NEXT ADVENTURE STARTS HERE",singlePlayer:"Single Player"}
+};
+const tr=k=>words[lang][k]||k;
 const steamCache={};
-async function loadSteamData(g){if(!g.appid||steamCache[g.appid]||g.steamLoading)return;g.steamLoading=true;try{const r=await fetch("https://store.steampowered.com/api/appdetails?appids="+g.appid+"&cc=bg&l=bulgarian");if(!r.ok)throw new Error("Steam Store request failed");const j=await r.json();const d=j[g.appid]&&j[g.appid].data;if(!d)throw new Error("Steam details unavailable");g.name=d.name||g.name;g.desc=(d.short_description||g.desc).replace(/<[^>]*>/g," ").replace(/&amp;/g,"&");g.genre=(d.genres||[]).map(x=>x.description).join(" · ")||g.genre;const p=d.platforms||{};g.platform=[p.windows?"PC":null,p.mac?"Mac":null,p.linux?"Linux":null].filter(Boolean).join(" · ")||g.platform;g.headerImage=d.header_image||"";g.releaseDate=d.release_date&&d.release_date.date||"";g.price=d.is_free?"Безплатна":(d.price_overview&&d.price_overview.final_formatted||"");g.metacritic=d.metacritic&&d.metacritic.score?String(d.metacritic.score)+"/100":"";steamCache[g.appid]=true;}catch(e){console.warn("Steam data unavailable",g.appid,e)}finally{g.steamLoading=false;if(tab==="discover"&&games[index]===g&&document.activeElement?.id!=="filter")render()}}
+async function loadSteamData(g){
+ const requestedLang=lang,key=g.appid+"_"+requestedLang;
+ if(!g.appid||steamCache[key]||g.steamLoading)return;
+ g.steamLoading=true;
+ try{
+  const apiLang=requestedLang==="en"?"english":"bulgarian";
+  const r=await fetch("https://store.steampowered.com/api/appdetails?appids="+g.appid+"&cc=bg&l="+apiLang);
+  if(!r.ok)throw new Error("Steam Store request failed");
+  const j=await r.json(),d=j[g.appid]&&j[g.appid].data;
+  if(!d)throw new Error("Steam details unavailable");
+  if(requestedLang===lang){
+   g.name=d.name||g.name;
+   g.desc=(d.short_description||g.desc).replace(/<[^>]*>/g," ").replace(/&amp;/g,"&");
+   g.genre=(d.genres||[]).map(x=>x.description).join(" · ")||g.genre;
+   const p=d.platforms||{};
+   g.platform=[p.windows?"PC":null,p.mac?"Mac":null,p.linux?"Linux":null].filter(Boolean).join(" · ")||g.platform;
+   g.headerImage=d.header_image||"";
+   g.releaseDate=d.release_date&&d.release_date.date||"";
+   g.price=d.is_free?tr("free"):(d.price_overview&&d.price_overview.final_formatted||"");
+   g.metacritic=d.metacritic&&d.metacritic.score?String(d.metacritic.score)+"/100":"";
+  }
+  steamCache[key]=true;
+ }catch(e){console.warn("Steam data unavailable",g.appid,e)}
+ finally{
+  g.steamLoading=false;
+  if(requestedLang!==lang){loadSteamData(g);return}
+  if(tab==="discover"&&games[index]===g&&document.activeElement?.id!=="filter")render();
+ }
+}
 
 let liked=JSON.parse(localStorage.getItem("gameswipe-liked")||"[]");
+document.getElementById("languageToggle").onclick=()=>{lang=lang==="bg"?"en":"bg";localStorage.setItem("gameswipe-language",lang);document.documentElement.lang=lang;document.getElementById("languageToggle").textContent=lang==="bg"?"EN":"БГ";document.querySelector("[data-i18n=discover]").textContent=tr("discover");document.querySelector("[data-i18n=myGames]").textContent=tr("myGames");document.querySelector("footer").textContent=tr("footer");games.forEach(g=>{g.steamLoading=false});render()};
+document.getElementById("languageToggle").textContent=lang==="bg"?"EN":"БГ";document.documentElement.lang=lang;document.querySelector("[data-i18n=discover]").textContent=tr("discover");document.querySelector("[data-i18n=myGames]").textContent=tr("myGames");document.querySelector("footer").textContent=tr("footer");
 const app=document.getElementById("app");
 const save=()=>{localStorage.setItem("gameswipe-liked",JSON.stringify(liked));document.getElementById("likedCount").textContent=liked.length};
 function setTab(t){tab=t;document.getElementById("discoverTab").classList.toggle("active",t==="discover");document.getElementById("likedTab").classList.toggle("active",t==="liked");render()}
@@ -67,24 +103,24 @@ function render(){
  save();
  if(tab==="liked"){
   const items=liked.map(i=>games[i]).filter(Boolean);
-  app.innerHTML=`<div class="row"><h3>♥ Моите игри</h3><span class="muted small">${items.length} харесани</span></div>`+
-  (items.length?`<div class="list">${items.map(g=>`<div class="game-row"><div><strong>${g.name}</strong><small>${g.genre} · ${g.players}</small></div><button class="remove" data-remove="${games.indexOf(g)}">Премахни</button></div>`).join("")}</div><p><button class="secondary" id="clear">Изчисти списъка</button></p>`:`<div class="empty"><div style="font-size:35px">♡</div><b>Все още нямаш харесани игри.</b><p>Отиди в Discover и натисни ♥ на заглавията, които ти допадат.</p><button id="goDiscover">Разгледай игрите</button></div>`);
+  app.innerHTML=`<div class="row"><h3>♥ ${tr("myGames")}</h3><span class="muted small">${items.length} ${tr("likes")}</span></div>`+
+  (items.length?`<div class="list">${items.map(g=>`<div class="game-row"><div><strong>${g.name}</strong><small>${g.genre} · ${g.players}</small></div><button class="remove" data-remove="${games.indexOf(g)}">${tr("remove")}</button></div>`).join("")}</div><p><button class="secondary" id="clear">${tr("clear")}</button></p>`:`<div class="empty"><div style="font-size:35px">♡</div><b>${tr("emptyTitle")}</b><p>${tr("emptyText")}</p><button id="goDiscover">${tr("browse")}</button></div>`);
   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{liked=liked.filter(i=>i!==Number(b.dataset.remove));render()});
-  const clear=document.getElementById("clear");if(clear)clear.onclick=()=>{if(confirm("Да изчистя ли всички харесани игри?")){liked=[];render()}};
+  const clear=document.getElementById("clear");if(clear)clear.onclick=()=>{if(confirm(lang==="bg"?"Да изчистя ли всички харесани игри?":"Clear all liked games?")){liked=[];render()}};
   const go=document.getElementById("goDiscover");if(go)go.onclick=()=>setTab("discover");
   return;
  }
  const matches=games.map((g,i)=>({g,i})).filter(x=>x.i>=index&&(filter==="All"||x.g.tag===filter||(filter==="Single Player"&&x.g.players==="Single Player")||(filter==="RPG"&&x.g.genre.includes("RPG"))||(filter==="Family games"&&x.g.family)));
  const current=matches[0];
- app.innerHTML=`<div class="row"><b>Открий следващото си приключение</b><span class="muted small">${Math.min(index+1,games.length)} / ${games.length}</span></div>
+ app.innerHTML=`<div class="row"><b>${tr("headline")}</b><span class="muted small">${Math.min(index+1,games.length)} / ${games.length}</span></div>
  <div class="progress"><div class="bar" style="width:${Math.min(index/games.length*100,100)}%"></div></div>
- <select id="filter"><option>All</option><option>CO-OP</option><option>Single Player</option><option>HORROR</option><option>RPG</option><option>Family games</option></select>`;
+ <select id="filter"><option value="All">${tr("all")}</option><option value="CO-OP">${tr("coop")}</option><option value="Single Player">${tr("single")}</option><option value="HORROR">${tr("horror")}</option><option value="RPG">${tr("rpg")}</option><option value="Family games">${tr("family")}</option></select>`;
  const sel=document.getElementById("filter");sel.value=filter;sel.onchange=()=>{filter=sel.value;render()};
- if(!current){app.innerHTML+=`<div class="panel"><div style="font-size:42px">🏆</div><h2>Разгледа всички игри!</h2><p class="muted">Харесани: ${liked.length} · Пропуснати: ${passed}</p><button id="restart">Започни отначало</button></div>`;document.getElementById("restart").onclick=()=>{index=0;filter="All";render()};return}
+ if(!current){app.innerHTML+=`<div class="panel"><div style="font-size:42px">🏆</div><h2>${tr("allDone")}</h2><p class="muted">${tr("liked")}: ${liked.length} · ${tr("skipped")}: ${passed}</p><button id="restart">${tr("restart")}</button></div>`;document.getElementById("restart").onclick=()=>{index=0;filter="All";render()};return}
  const g=current.g;
  loadSteamData(g);
- app.innerHTML+=`<article class="card" id="gameCard"><div class="art" style="background:${g.art};background-image:linear-gradient(0deg,#090b12dd,transparent 70%),url('https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/header.jpg');"><div class="art-title">${g.symbol} &nbsp; FEATURED GAME</div></div><div class="details"><div class="row"><span class="pill">${g.tag}</span><span class="rating">${g.metacritic?`Metacritic ${g.metacritic}`:(g.price||"Steam Store")}</span></div><h2>${g.name}</h2><div class="genre">${g.genre}</div><p class="desc">${g.desc}</p><div class="meta"><span>♟ ${g.players||"Информация от Steam"}</span><span>▣ ${g.platform}</span>${g.releaseDate?`<span>📅 ${g.releaseDate}</span>`:""}${g.price?`<span>💶 ${g.price}</span>`:""}</div><p class="small"><a href="https://store.steampowered.com/app/${g.appid}/" target="_blank" rel="noopener" style="color:#b9a2ff">Виж в Steam Store ↗</a></p></div></article>
- <div class="actions"><button class="action pass" id="pass" aria-label="Пропусни">✕</button><button class="action like" id="like" aria-label="Харесай">♥</button></div><div class="hint">← Пропусни &nbsp; · &nbsp; Харесай →</div>`;
+ app.innerHTML+=`<article class="card" id="gameCard"><div class="art" style="background:${g.art};background-image:linear-gradient(0deg,#090b12dd,transparent 70%),url('https://cdn.akamai.steamstatic.com/steam/apps/${g.appid}/header.jpg');"><div class="art-title">${g.symbol} &nbsp; ${tr("featured")}</div></div><div class="details"><div class="row"><span class="pill">${g.tag}</span><span class="rating">${g.metacritic?`Metacritic ${g.metacritic}`:(g.price||"Steam Store")}</span></div><h2>${g.name}</h2><div class="genre">${g.genre}</div><p class="desc">${g.desc}</p><div class="meta"><span>♟ ${g.players||(lang==="bg"?"Информация от Steam":"Steam information")}</span><span>▣ ${g.platform}</span>${g.releaseDate?`<span>📅 ${g.releaseDate}</span>`:""}${g.price?`<span>💶 ${g.price}</span>`:""}</div><p class="small"><a href="https://store.steampowered.com/app/${g.appid}/" target="_blank" rel="noopener" style="color:#b9a2ff">${tr("steam")}</a></p></div></article>
+ <div class="actions"><button class="action pass" id="pass" aria-label="${tr("pass")}">✕</button><button class="action like" id="like" aria-label="${tr("like")}">♥</button></div><div class="hint">${tr("hint")}</div>`;
  document.getElementById("pass").onclick=()=>next(false);document.getElementById("like").onclick=()=>next(true);
  let startX=0;const card=document.getElementById("gameCard");card.onpointerdown=e=>{startX=e.clientX};card.onpointerup=e=>{const dx=e.clientX-startX;if(Math.abs(dx)>85)next(dx>0)};
 }
