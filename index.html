@@ -20,8 +20,9 @@ select{width:100%;padding:12px;background:#202432;color:white;border:1px solid #
 .details{padding:20px}.pill{display:inline-block;background:#39304f;color:#d9caff;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:.5px}.rating{color:#d7c6ff;font-size:13px}.details h2{font-size:28px;line-height:1.15;margin:10px 0 4px}.genre{color:#c3b4ff;font-weight:650;font-size:14px}.desc{color:#d1d3dd;margin:12px 0}.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.meta span{font-size:12px;color:#d5d7e1;background:#2c3140;border-radius:8px;padding:6px 9px}
 .actions{display:flex;justify-content:center;gap:24px;padding:20px}.action{width:64px;height:64px;border-radius:50%;font-size:26px;display:grid;place-items:center;box-shadow:0 8px 20px #0004}.pass{background:#a43d50}.like{background:#27855f}.hint{text-align:center;color:var(--muted);font-size:12px;margin-top:-8px}
 .panel{background:var(--panel);border:1px solid #34394a;border-radius:16px;padding:20px;text-align:center;margin-top:14px}.list{display:grid;gap:10px}.game-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);padding:14px;border-radius:13px}.game-row strong{display:block}.game-row small{color:var(--muted)}.remove{background:#45303a;padding:8px 11px}.secondary{background:transparent;border:1px solid #484e60;color:#ddd}.empty{padding:35px 20px;text-align:center;background:var(--panel);border-radius:16px;color:var(--muted)}
+.family-intro{background:linear-gradient(135deg,#30254e,#202432);border:1px solid #51436f;border-radius:16px;padding:18px;margin:12px 0 16px}.family-intro h2{margin:0 0 6px;font-size:23px}.family-intro p{margin:0;color:#d1d3dd}.family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.family-card{background:var(--panel);border:1px solid #34394a;border-radius:15px;padding:15px;min-width:0}.family-icon{font-size:30px;margin-bottom:8px}.family-card h3{margin:0 0 5px;font-size:17px}.family-card p{color:#d1d3dd;font-size:13px;margin:8px 0 12px}.family-tags{display:flex;flex-wrap:wrap;gap:6px}.family-tags span{font-size:11px;background:#303547;color:#d9caff;padding:5px 8px;border-radius:8px}
 footer{text-align:center;color:#777e90;font-size:11px;margin-top:28px;letter-spacing:1px}
-@media(max-width:520px){.art{height:235px}.details h2{font-size:25px}.wrap{padding-top:16px}}
+@media(max-width:520px){.art{height:235px}.details h2{font-size:25px}.wrap{padding-top:16px}.family-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -33,6 +34,7 @@ footer{text-align:center;color:#777e90;font-size:11px;margin-top:28px;letter-spa
 <nav class="tabs">
  <button id="discoverTab" class="active">⌖ Discover</button>
  <button id="likedTab">♥ My games <span id="likedCount">0</span></button>
+ <button id="familyTab">👨‍👩‍👧 Family games</button>
 </nav>
 <main id="app"></main>
 <footer>GAMESWIPE · YOUR NEXT ADVENTURE STARTS HERE</footer>
@@ -48,16 +50,28 @@ const games=[
  {name:"Cyberpunk 2077",genre:"RPG · Sci-Fi · Open World",platform:"PC · PlayStation · Xbox",desc:"Изследвай Night City в мащабно научнофантастично RPG с много възможности.",players:"Single Player",rating:"86/100",tag:"RPG",art:"linear-gradient(135deg,#e1a62f,#7d3e61 55%,#20263d)",symbol:"🌆"},
  {name:"Deep Rock Galactic",genre:"Co-op · Shooter",platform:"PC · PlayStation · Xbox",desc:"Работи в екип с други космически джуджета, копай и се защитавай от извънземни.",players:"1–4 играчи",rating:"85/100",tag:"CO-OP",art:"linear-gradient(135deg,#b77c36,#344d50 55%,#202a3d)",symbol:"⛏️"}
 ];
+const familyGames=[
+ {name:"It Takes Two",icon:"🧸",players:"2 играчи",platform:"PC · PlayStation · Xbox · Switch",desc:"Кооперативно приключение, в което двама играчи трябва да работят заедно, за да преминават пъзели и предизвикателства.",type:"Co-op за двама"},
+ {name:"Overcooked! 2",icon:"🍳",players:"1–4 играчи",platform:"PC · PlayStation · Xbox · Switch",desc:"Пригответе ястия заедно в забързана и забавна кухненска игра. Подходяща за семейна кооперативна вечер.",type:"Локален co-op"},
+ {name:"LEGO® Star Wars: The Skywalker Saga",icon:"🧱",players:"1–2 играчи",platform:"PC · PlayStation · Xbox · Switch",desc:"Приключение във вселената на Star Wars с LEGO хумор, изследване и леснодостъпен екшън.",type:"Семейно приключение"},
+ {name:"Moving Out 2",icon:"📦",players:"1–4 играчи",platform:"PC · PlayStation · Xbox · Switch",desc:"Премествайте мебели заедно в хаотични и комични нива. Играта предлага кооперативно забавление.",type:"Локален co-op"}
+];
 let index=0,passed=0,filter="All",tab="discover";
 let liked=JSON.parse(localStorage.getItem("gameswipe-liked")||"[]");
 const app=document.getElementById("app");
 const save=()=>{localStorage.setItem("gameswipe-liked",JSON.stringify(liked));document.getElementById("likedCount").textContent=liked.length};
-function setTab(t){tab=t;document.getElementById("discoverTab").classList.toggle("active",t==="discover");document.getElementById("likedTab").classList.toggle("active",t==="liked");render()}
+function setTab(t){tab=t;document.getElementById("discoverTab").classList.toggle("active",t==="discover");document.getElementById("likedTab").classList.toggle("active",t==="liked");document.getElementById("familyTab").classList.toggle("active",t==="family");render()}
 document.getElementById("discoverTab").onclick=()=>setTab("discover");
 document.getElementById("likedTab").onclick=()=>setTab("liked");
+document.getElementById("familyTab").onclick=()=>setTab("family");
 function next(like){if(like&&!liked.includes(index))liked.push(index);else if(!like)passed++;save();index++;render()}
 function render(){
  save();
+ if(tab==="family"){
+  app.innerHTML=`<div class="family-intro"><h2>👨‍👩‍👧 Family games</h2><p>Игри за споделено забавление — кооперативни приключения, задачи и много смях.</p></div>
+  <div class="family-grid">${familyGames.map(g=>`<article class="family-card"><div class="family-icon">${g.icon}</div><h3>${g.name}</h3><div class="family-tags"><span>${g.type}</span><span>${g.players}</span></div><p>${g.desc}</p><div class="muted small">Платформи: ${g.platform}</div></article>`).join("")}</div>`;
+  return;
+ }
  if(tab==="liked"){
   const items=liked.map(i=>games[i]).filter(Boolean);
   app.innerHTML=`<div class="row"><h3>♥ Моите игри</h3><span class="muted small">${items.length} харесани</span></div>`+
