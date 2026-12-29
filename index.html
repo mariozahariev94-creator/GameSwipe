@@ -25,6 +25,7 @@ select{width:100%;padding:12px;background:#202432;color:white;border:1px solid #
 .family-intro{background:linear-gradient(135deg,#30254e,#202432);border:1px solid #51436f;border-radius:16px;padding:18px;margin:12px 0 16px}.family-intro h2{margin:0 0 6px;font-size:23px}.family-intro p{margin:0;color:#d1d3dd}.family-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.family-card{background:var(--panel);border:1px solid #34394a;border-radius:15px;padding:15px;min-width:0}.family-icon{font-size:30px;margin-bottom:8px}.family-card h3{margin:0 0 5px;font-size:17px}.family-card p{color:#d1d3dd;font-size:13px;margin:8px 0 12px}.family-tags{display:flex;flex-wrap:wrap;gap:6px}.family-tags span{font-size:11px;background:#303547;color:#d9caff;padding:5px 8px;border-radius:8px}
 footer{text-align:center;color:#777e90;font-size:11px;margin-top:28px;letter-spacing:1px}
 .trailer{margin-top:16px;border-top:1px solid #34394a;padding-top:13px}.trailer summary{cursor:pointer;color:#c9b8ff;font-weight:700;list-style:none}.trailer summary::-webkit-details-marker{display:none}.trailer video{display:block;width:100%;max-height:360px;background:#000;border-radius:12px;margin-top:12px}
+.auth-backdrop{position:fixed;inset:0;z-index:20;background:#05060bd9;display:none;align-items:center;justify-content:center;padding:18px}.auth-backdrop.open{display:flex}.auth-dialog{width:min(100%,390px);background:#202432;border:1px solid #48415f;border-radius:20px;padding:24px;box-shadow:0 24px 80px #000b;text-align:center}.auth-dialog h2{margin:0 0 7px}.auth-dialog p{color:#a5a9b8;font-size:13px;margin:0 0 18px}.google-login{width:100%;display:flex;align-items:center;justify-content:center;gap:11px;background:#fff;color:#252525;border-radius:11px;padding:12px;font-weight:700}.google-mark{font-weight:900;font-size:19px;color:#4285f4}.auth-close{margin-top:12px;width:100%}.auth-status{margin-top:14px!important;color:#ffd69a!important;font-size:12px!important}
 @media(max-width:520px){.art{height:235px}.details h2{font-size:25px}.wrap{padding-top:16px}.family-grid{grid-template-columns:1fr}}
 </style>
 </head>
@@ -32,8 +33,17 @@ footer{text-align:center;color:#777e90;font-size:11px;margin-top:28px;letter-spa
 <div class="wrap">
 <header class="top">
  <div class="brand"><div class="logo">🎮</div><div><h1>GameSwipe</h1><div class="sub">DISCOVER YOUR NEXT GAME</div></div></div>
- <div style="display:flex;align-items:center;gap:8px"><button class="secondary" id="languageToggle" style="padding:7px 10px;font-size:12px">EN</button><span class="beta">BETA 0.2</span></div>
+ <div style="display:flex;align-items:center;gap:8px"><button class="secondary" id="loginOpen" style="padding:7px 11px;font-size:12px">Вход</button><button class="secondary" id="languageToggle" style="padding:7px 10px;font-size:12px">EN</button><span class="beta">BETA 0.2</span></div>
 </header>
+<div class="auth-backdrop" id="authBackdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+ <div class="auth-dialog">
+  <h2 id="authTitle">Добре дошъл в GameSwipe</h2>
+  <p>Влез, за да имаш достъп до своя профил и запазените игри.</p>
+  <button type="button" class="google-login" id="googleLogin"><span class="google-mark">G</span> Продължи с Google</button>
+  <p class="auth-status" id="authStatus" hidden>Google входът все още не е свързан с проекта. Не въвеждай данни — автентикацията ще бъде активирана след настройка на Google/Firebase проекта.</p>
+  <button type="button" class="secondary auth-close" id="authClose">Затвори</button>
+ </div>
+</div>
 <nav class="tabs">
  <button id="discoverTab" class="active">⌖ <span data-i18n="discover">Откриване</span></button>
  <button id="likedTab">♥ <span data-i18n="myGames">Моите игри</span> <span id="likedCount">0</span></button>
@@ -297,6 +307,12 @@ function render(forcedFilter){
 document.getElementById("gameplayPlay").onclick=()=>playGameplay(g,document.getElementById("gameArt"));
  let startX=0;const card=document.getElementById("gameCard");card.onpointerdown=e=>{startX=e.clientX};card.onpointerup=e=>{const dx=e.clientX-startX;if(Math.abs(dx)>85)next(dx>0)};
 }
+const authBackdrop=document.getElementById("authBackdrop");
+document.getElementById("loginOpen").onclick=()=>{authBackdrop.classList.add("open");document.getElementById("authStatus").hidden=true};
+document.getElementById("authClose").onclick=()=>authBackdrop.classList.remove("open");
+authBackdrop.addEventListener("click",e=>{if(e.target===authBackdrop)authBackdrop.classList.remove("open")});
+document.getElementById("googleLogin").onclick=()=>{document.getElementById("authStatus").hidden=false};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")authBackdrop.classList.remove("open")});
 render();
 if(catalogPage===0&&games.length<1000)loadSteamCatalogPage();
 </script>
