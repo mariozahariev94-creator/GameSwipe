@@ -147,21 +147,26 @@ function render(){
   return;
  }
  const matches=games.map((g,i)=>({g,i})).filter(({g})=>{
-  const genre=(g.baseGenre||g.genre||"").toLowerCase(),tag=(g.tag||"").toUpperCase();
-  if(filter==="All")return true;
-  if(filter==="Family games")return !!g.family||tag==="FAMILY";
-  if(filter==="Single Player")return g.players==="Single Player"||tag==="SINGLE";
-  if(filter==="RPG")return tag==="RPG"||genre.includes("rpg");
-  if(filter==="CO-OP")return tag==="CO-OP"||genre.includes("co-op")||genre.includes("coop")||/1[–-]?[468]|players/.test(g.players||"")&&/co-op/i.test(genre);
-  if(filter==="HORROR")return tag==="HORROR"||genre.includes("horror");
-  if(filter==="Action")return tag==="ACTION"||genre.includes("action")||genre.includes("shooter");
-  if(filter==="Adventure")return tag==="ADVENTURE"||genre.includes("adventure")||genre.includes("open world");
-  if(filter==="Strategy")return tag==="STRATEGY"||genre.includes("strategy");
-  if(filter==="Simulation")return tag==="SIMULATION"||genre.includes("simulation")||genre.includes("simulator");
-  if(filter==="Racing")return tag==="RACING"||genre.includes("racing");
-  if(filter==="Sports")return tag==="SPORTS"||genre.includes("sports");
-  if(filter==="Sandbox")return tag==="SANDBOX"||genre.includes("sandbox");
-  return tag===filter;
+  const genre=(g.baseGenre||g.genre||"").toLowerCase();
+  const tag=(g.tag||"").toUpperCase();
+  // Core genres use curated catalog tags only. Steam's broad/secondary genres
+  // must not move a game into an unrelated category.
+  switch(filter){
+   case "All": return true;
+   case "Family games": return !!g.family||tag==="FAMILY";
+   case "Single Player": return g.players==="Single Player"||tag==="SINGLE";
+   case "RPG": return tag==="RPG"||genre.includes("rpg");
+   case "CO-OP": return tag==="CO-OP"||genre.includes("co-op")||genre.includes("coop");
+   case "HORROR": return tag==="HORROR"||genre.includes("horror");
+   case "Strategy": return tag==="STRATEGY";
+   case "Action": return tag==="ACTION";
+   case "Adventure": return tag==="ADVENTURE";
+   case "Simulation": return tag==="SIMULATION";
+   case "Racing": return tag==="RACING";
+   case "Sports": return tag==="SPORTS";
+   case "Sandbox": return tag==="SANDBOX";
+   default: return tag===filter;
+  }
  });
  const current=matches[index]||null;
  activeGameIndex=current?current.i:null;
