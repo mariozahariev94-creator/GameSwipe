@@ -142,20 +142,25 @@ async function loadSteamCatalogPage(){
 restoreCatalogCache();
 
 async function translateDescriptionToBulgarian(value){
- if(!value||/[А-Яа-яЁё]/.test(value))return value;
- const cacheKey="gameswipe-bg-translation-v2-"+value;
+ if(!value)return value;
+ const cyrillic=(value.match(/[А-Яа-яЁё]/g)||[]).length;
+ const latin=(value.match(/[A-Za-z]/g)||[]).length;
+ if(cyrillic>latin*0.6)return value;
+ const cacheKey="gameswipe-bg-translation-v3-"+value;
  try{
   const cached=localStorage.getItem(cacheKey);if(cached)return cached;
+  const q=encodeURIComponent(value);
   const endpoints=[
-   "https://proxy.cors.dev/https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=bg&dt=t&q="+encodeURIComponent(value),
-   "https://proxy.cors.dev/https://api.mymemory.translated.net/get?q="+encodeURIComponent(value)+"&langpair=en|bg"
+   "https://proxy.cors.dev/https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=bg&dt=t&q="+q,
+   "https://proxy.cors.dev/https://translate.google.com/translate_a/single?client=gtx&sl=auto&tl=bg&dt=t&q="+q,
+   "https://proxy.cors.dev/https://api.mymemory.translated.net/get?q="+q+"&langpair=en|bg"
   ];
   for(const url of endpoints){
    try{
     const response=await fetch(url,{credentials:"omit"});if(!response.ok)continue;
     const data=await response.json();
     const translated=Array.isArray(data[0])?(data[0]||[]).map(part=>part[0]||"").join(""):data.responseData&&data.responseData.translatedText||"";
-    if(translated&&translated.trim()&&!/QUERY LENGTH LIMIT|MYMEMORY WARNING/i.test(translated)){
+    if(translated&&translated.trim()&&translated.trim()!==value.trim()&&!/QUERY LENGTH LIMIT|MYMEMORY WARNING/i.test(translated)){
      const clean=translated.replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
      localStorage.setItem(cacheKey,clean);return clean;
     }
