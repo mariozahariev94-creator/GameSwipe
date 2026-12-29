@@ -141,6 +141,20 @@ async function loadSteamCatalogPage(){
 }
 restoreCatalogCache();
 
+async function translateDescriptionToBulgarian(value){
+ if(!value||/[А-Яа-яЁё]/.test(value))return value;
+ const cacheKey="gameswipe-bg-translation-"+value;
+ try{
+  const cached=localStorage.getItem(cacheKey);if(cached)return cached;
+  const url="https://proxy.cors.dev/https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=bg&dt=t&q="+encodeURIComponent(value);
+  const response=await fetch(url,{credentials:"omit"});if(!response.ok)throw new Error("Translation request failed");
+  const data=await response.json();
+  const translated=(data[0]||[]).map(part=>part[0]||"").join("");
+  if(translated){localStorage.setItem(cacheKey,translated);return translated}
+ }catch(error){console.warn("Bulgarian description translation unavailable",error)}
+ return value;
+}
+
 async function loadSteamData(g){
  const requestedLang=lang,key=g.appid+"_"+requestedLang;
  if(!g.appid||steamCache[key]||g.steamLoading)return;
@@ -154,6 +168,7 @@ async function loadSteamData(g){
   if(requestedLang===lang){
    g.name=d.name||g.name;
    g.desc=(d.short_description||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"\\'").replace(/&quot;/g,'"');
+    if(requestedLang==="bg")g.desc=await translateDescriptionToBulgarian(g.desc);
    g.genre=(d.genres||[]).map(x=>x.description).join(" · ")||g.genre;
    const p=d.platforms||{};
    g.platform=[p.windows?"PC":null,p.mac?"Mac":null,p.linux?"Linux":null].filter(Boolean).join(" · ")||g.platform;
