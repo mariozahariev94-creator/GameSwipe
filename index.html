@@ -11,7 +11,7 @@
 button,select{font:inherit}button{cursor:pointer;border:0;color:white;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--purple)}button:focus-visible,select:focus-visible{outline:3px solid #c7b5ff;outline-offset:3px}
 .wrap{max-width:760px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.logo{width:46px;height:46px;border-radius:14px;background:var(--purple);display:grid;place-items:center;font-size:25px}.brand h1{font-size:25px;line-height:1;margin:0}.sub{color:var(--muted);font-size:10px;letter-spacing:1.6px}.beta{font-size:11px;color:#a8f0ce;border:1px solid #346e58;border-radius:20px;padding:5px 10px}
 .tabs{display:flex;gap:6px;padding:5px;background:#202432;border-radius:14px;margin-bottom:20px}.tabs button{flex:1;background:transparent;color:#c5c7d1}.tabs button.active{background:var(--purple);color:white}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.muted{color:var(--muted)}.small{font-size:13px}.steam-search{display:flex;gap:8px;margin:2px 0 16px}.steam-search input{flex:1;min-width:0;padding:12px;background:#202432;color:white;border:1px solid #3b4050;border-radius:12px;font:inherit}.steam-results{display:grid;gap:8px;margin:-5px 0 16px}.steam-result{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#202432;border:1px solid #3b4050;padding:8px}.steam-result img{width:88px;height:42px;object-fit:cover;border-radius:6px}.steam-result small{display:block;color:#a5a9b8;font-weight:400}.progress{height:5px;background:#292d3a;border-radius:9px;overflow:hidden;margin:10px 0 16px}.bar{height:100%;background:#a78bfa;transition:width .2s}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.muted{color:var(--muted)}.small{font-size:13px}.steam-search{display:flex;gap:8px;margin:2px 0 16px}.steam-search input{flex:1;min-width:0;padding:12px;background:#202432;color:white;border:1px solid #3b4050;border-radius:12px;font:inherit}.steam-results{display:grid;gap:8px;margin:-5px 0 16px}.catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:12px;background:#202432;border:1px solid #3b4050;border-radius:12px}.catalog-tools .catalog-status{font-size:12px;color:#a5a9b8}.catalog-tools button{padding:9px 12px;font-size:12px}.catalog-tools button:disabled{opacity:.55;cursor:wait}.steam-result{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#202432;border:1px solid #3b4050;padding:8px}.steam-result img{width:88px;height:42px;object-fit:cover;border-radius:6px}.steam-result small{display:block;color:#a5a9b8;font-weight:400}.progress{height:5px;background:#292d3a;border-radius:9px;overflow:hidden;margin:10px 0 16px}.bar{height:100%;background:#a78bfa;transition:width .2s}
 select{width:100%;padding:12px;background:#202432;color:white;border:1px solid #3b4050;border-radius:12px;margin-bottom:14px}
 .card{background:var(--panel);border:1px solid #34394a;border-radius:22px;overflow:hidden;box-shadow:0 18px 55px #0005;touch-action:pan-y}
 .art{height:290px;position:relative;background:linear-gradient(135deg,#31234e,#171d31);display:flex;align-items:end;padding:22px;background-size:cover;background-position:center}
@@ -97,6 +97,50 @@ const words={
 const tr=k=>words[lang][k]||k;
 const steamCache={};
 let searchResults=[],searchMessage="";
+let catalogPage=0,catalogLoading=false,catalogLastRequest=0,catalogError="";
+const catalogIds=new Set(games.map(g=>Number(g.appid)));
+const catalogCacheKey="gameswipe-steamspy-catalog-v1";
+function saveCatalogCache(){
+ try{localStorage.setItem(catalogCacheKey,JSON.stringify({page:catalogPage,items:games.filter(g=>g.source==="steamspy").map(g=>({appid:g.appid,name:g.name,genre:g.genre,tag:g.tag,art:g.art,symbol:g.symbol,source:g.source}))}))}catch(e){console.warn("Catalog cache full",e)}
+}
+function restoreCatalogCache(){
+ try{const saved=JSON.parse(localStorage.getItem(catalogCacheKey)||"null");if(!saved||!Array.isArray(saved.items))return;
+  saved.items.forEach(item=>{const id=Number(item.appid);if(!id||catalogIds.has(id))return;catalogIds.add(id);games.push({...item,appid:id,platform:"PC",desc:"",players:"",rating:"",family:false})});
+  catalogPage=Number(saved.page)||0;
+ }catch(e){console.warn("Catalog cache unavailable",e)}
+}
+function addSteamSpyItems(data){
+ let added=0;
+ Object.values(data||{}).forEach(item=>{
+  const id=Number(item.appid),name=String(item.name||"").trim();
+  if(!id||!name||catalogIds.has(id))return;
+  const genres=Array.isArray(item.genre)?item.genre:(typeof item.genre==="string"?item.genre.split(","):[]);
+  const tags=item.tags&&typeof item.tags==="object"?Object.keys(item.tags):[];
+  const genreText=genres.map(x=>String(x).trim()).filter(Boolean).join(" · ")||tags.slice(0,3).join(" · ")||"Steam game";
+  // SteamSpy's all endpoint is a games catalogue; skip records without any game genre/tag signal.
+  if(!genres.length&&!tags.length)return;
+  const normalized=genreText.toLowerCase(),tag=normalized.includes("strategy")?"STRATEGY":normalized.includes("rpg")?"RPG":normalized.includes("horror")?"HORROR":normalized.includes("racing")?"RACING":normalized.includes("simulation")?"SIMULATION":normalized.includes("sports")?"SPORTS":normalized.includes("action")?"ACTION":normalized.includes("adventure")?"ADVENTURE":normalized.includes("co-op")||normalized.includes("multiplayer")?"CO-OP":"STEAM";
+  catalogIds.add(id);games.push({appid:id,name,genre:genreText,baseGenre:genreText,platform:"PC",desc:"",players:"",rating:"",tag,source:"steamspy",family:false,art:"linear-gradient(135deg,#39465e,#171d31)",symbol:"🎮"});
+  added++;
+ });
+ return added;
+}
+async function loadSteamCatalogPage(){
+ if(catalogLoading)return;
+ const wait=Math.max(0,60000-(Date.now()-catalogLastRequest));
+ if(wait>0){catalogError=lang==="bg"?"SteamSpy позволява само една заявка в минута.":"SteamSpy allows one request per minute.";render();return}
+ catalogLoading=true;catalogError="";catalogLastRequest=Date.now();render();
+ try{
+  const url="https://proxy.cors.dev/https://steamspy.com/api.php?request=all&page="+catalogPage;
+  const response=await fetch(url,{credentials:"omit"});if(!response.ok)throw new Error("SteamSpy request failed ("+response.status+")");
+  const data=await response.json();const added=addSteamSpyItems(data);
+  if(!Object.keys(data||{}).length)throw new Error("SteamSpy returned an empty page");
+  catalogPage++;saveCatalogCache();catalogError=lang==="bg"?"Добавени са "+added+" нови игри.":"Added "+added+" new games.";
+ }catch(e){console.warn("Steam catalogue unavailable",e);catalogError=lang==="bg"?"Каталогът временно не е достъпен. Опитай отново след малко.":"Catalogue temporarily unavailable. Try again shortly."}
+ finally{catalogLoading=false;render()}
+}
+restoreCatalogCache();
+
 async function loadSteamData(g){
  const requestedLang=lang,key=g.appid+"_"+requestedLang;
  if(!g.appid||steamCache[key]||g.steamLoading)return;
@@ -209,6 +253,7 @@ function render(forcedFilter){
  <div class="progress"><div class="bar" style="width:${matches.length?Math.min(index/matches.length*100,100):0}%"></div></div>
  <select id="filter"><option value="All">${tr("all")}</option><option value="CO-OP">${tr("coop")}</option><option value="Single Player">${tr("single")}</option><option value="HORROR">${tr("horror")}</option><option value="RPG">${tr("rpg")}</option><option value="Family games">${tr("family")}</option><option value="Action">${lang==="bg"?"Екшън":"Action"}</option><option value="Adventure">${lang==="bg"?"Приключенски":"Adventure"}</option><option value="Strategy">${lang==="bg"?"Стратегия":"Strategy"}</option><option value="Simulation">${lang==="bg"?"Симулация":"Simulation"}</option><option value="Racing">${lang==="bg"?"Състезателни":"Racing"}</option><option value="Sports">${lang==="bg"?"Спортни":"Sports"}</option><option value="Sandbox">Sandbox</option></select>`;
  const sel=document.getElementById("filter");sel.value=filter;const applyFilter=e=>{const chosen=(e&&e.target?e.target:sel).value;index=0;render(chosen)};sel.addEventListener("change",applyFilter);sel.addEventListener("input",applyFilter);
+ app.insertAdjacentHTML("beforeend",`<div class="catalog-tools"><span class="catalog-status">${lang==="bg"?"Каталог: ":"Catalogue: "}<b>${games.length.toLocaleString()}</b> ${lang==="bg"?"игри":"games"} · ${lang==="bg"?"страница":"page"} ${catalogPage+1}</span><button type="button" id="loadCatalogPage" ${catalogLoading?"disabled":""}>${catalogLoading?(lang==="bg"?"Зареждане…":"Loading…"):(lang==="bg"?"＋ Зареди още до 1000 игри":"＋ Load up to 1,000 more games")}</button></div>${catalogError?'<div class="muted small" style="margin:-6px 0 12px">'+catalogError+'</div>':""}`);document.getElementById("loadCatalogPage").onclick=loadSteamCatalogPage;
  app.insertAdjacentHTML("beforeend",`<form class="steam-search" id="steamSearchForm"><input id="steamSearchInput" type="search" placeholder="${tr("searchPlaceholder")}" autocomplete="off"><button type="submit">${tr("searchButton")}</button></form><div class="steam-results" id="steamResults">${searchMessage?'<div class="muted small">'+searchMessage+'</div>':searchResults.map((item,i)=>'<button type="button" class="steam-result" data-steam-result="'+i+'"><img src="'+item.tiny_image+'" alt=""><span>'+item.name+'<small>Steam · App ID '+item.id+'</small></span></button>').join("")}</div>`);
  const searchForm=document.getElementById("steamSearchForm");
  searchForm.onsubmit=async e=>{e.preventDefault();const q=document.getElementById("steamSearchInput").value.trim();if(!q)return;searchMessage=tr("searching");searchResults=[];render();try{const apiLang=lang==="en"?"english":"bulgarian";const response=await fetch("https://proxy.cors.dev/https://store.steampowered.com/api/storesearch/?term="+encodeURIComponent(q)+"&cc=bg&l="+apiLang,{credentials:"omit"});if(!response.ok)throw new Error("Steam search failed");const data=await response.json();searchResults=(data.items||[]).filter(x=>x.type==="app").slice(0,8);searchMessage=searchResults.length?"":tr("noResults");}catch(err){console.warn(err);searchMessage=tr("searchError")}render()};
@@ -224,5 +269,6 @@ document.getElementById("gameplayPlay").onclick=()=>playGameplay(g,document.getE
  let startX=0;const card=document.getElementById("gameCard");card.onpointerdown=e=>{startX=e.clientX};card.onpointerup=e=>{const dx=e.clientX-startX;if(Math.abs(dx)>85)next(dx>0)};
 }
 render();
+if(catalogPage===0&&games.length<1000)loadSteamCatalogPage();
 </script>
 </body></html>
