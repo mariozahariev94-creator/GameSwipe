@@ -120,7 +120,7 @@ async function loadSteamData(g){
    g.trailerPoster=movie&&movie.thumbnail||g.headerImage||"";
   }
   steamCache[key]=true;
-  if(!g.youtubeVideoId&&!g.youtubeLoading){g.youtubeLoading=true;loadYouTubeGameplay(g).finally(()=>g.youtubeLoading=false)}
+  if(!g.youtubeVideoId&&!g.youtubeLoading){g.youtubeLoading=true;loadYouTubeGameplay(g)}
  }catch(e){console.warn("Steam data unavailable",g.appid,e)}
  finally{
   g.steamLoading=false;
@@ -135,7 +135,7 @@ async function loadYouTubeGameplay(g){
   if(!res.ok)return;
   const data=await res.json();g.youtubeVideoId=data.videoId||"";
  }catch(e){console.warn("YouTube search unavailable",e)}
- finally{if(tab==="discover"&&games[activeGameIndex]===g)render()}
+ finally{g.youtubeLoading=false;if(tab==="discover"&&games[activeGameIndex]===g)render()}
 }
 let liked=JSON.parse(localStorage.getItem("gameswipe-liked")||"[]");
 document.getElementById("languageToggle").onclick=()=>{lang=lang==="bg"?"en":"bg";localStorage.setItem("gameswipe-language",lang);document.documentElement.lang=lang;document.getElementById("languageToggle").textContent=lang==="bg"?"EN":"БГ";document.querySelector("[data-i18n=discover]").textContent=tr("discover");document.querySelector("[data-i18n=myGames]").textContent=tr("myGames");document.querySelector("footer").textContent=tr("footer");Object.keys(steamCache).forEach(k=>delete steamCache[k]);games.forEach(g=>{g.desc="";g.steamLoading=false});render()};
