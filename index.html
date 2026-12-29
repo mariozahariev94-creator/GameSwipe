@@ -84,7 +84,7 @@ const games=[
  {appid:730,name:"Counter-Strike 2",genre:"Action · Shooter",platform:"PC",desc:"",players:"",rating:"",tag:"ACTION",family:false,art:"linear-gradient(135deg,#53677d,#202432)",symbol:"🎯"},
  {appid:1085660,name:"Destiny 2",genre:"Action · Shooter · RPG",platform:"PC",desc:"",players:"",rating:"",tag:"ACTION",family:false,art:"linear-gradient(135deg,#53677d,#202432)",symbol:"🌌"}
 ];
-let index=0,passed=0,filter="All",tab="discover";
+let index=0,activeGameIndex=null,passed=0,filter="All",tab="discover";
 let lang=localStorage.getItem("gameswipe-language")||"bg";
 const words={
  bg:{searchPlaceholder:"Търси сред игрите в Steam…",searchButton:"Търси",searching:"Търсене в Steam…",searchError:"Търсенето не е достъпно в момента.",noResults:"Няма намерени игри.",discover:"Откриване",myGames:"Моите игри",headline:"Открий следващото си приключение",all:"Всички",coop:"Кооперативни",single:"Единична игра",horror:"Ужаси",rpg:"Ролеви игри",family:"Семейни игри",featured:"ПРЕПОРЪЧАНА ИГРА",steam:"Виж в Steam Store ↗",steamInfo:"Информация от Steam",likes:"харесани",remove:"Премахни",clear:"Изчисти списъка",emptyTitle:"Все още нямаш харесани игри.",emptyText:"Отиди в Discover и натисни ♥ на заглавията, които ти допадат.",browse:"Разгледай игрите",allDone:"Разгледа всички игри!",liked:"Харесани",skipped:"Пропуснати",restart:"Започни отначало",pass:"Пропусни",like:"Харесай",hint:"← Пропусни · Харесай →",free:"Безплатна",footer:"GAMESWIPE · ТВОЕТО СЛЕДВАЩО ПРИКЛЮЧЕНИЕ ЗАПОЧВА ТУК",singlePlayer:"Един играч"},
@@ -119,7 +119,7 @@ async function loadSteamData(g){
  finally{
   g.steamLoading=false;
   if(requestedLang!==lang){loadSteamData(g);return}
-  if(tab==="discover"&&games[index]===g)render();
+  if(tab==="discover"&&games[activeGameIndex]===g)render();
  }
 }
 
@@ -131,7 +131,7 @@ const save=()=>{localStorage.setItem("gameswipe-liked",JSON.stringify(liked));do
 function setTab(t){tab=t;document.getElementById("discoverTab").classList.toggle("active",t==="discover");document.getElementById("likedTab").classList.toggle("active",t==="liked");render()}
 document.getElementById("discoverTab").onclick=()=>setTab("discover");
 document.getElementById("likedTab").onclick=()=>setTab("liked");
-function next(like){if(like&&!liked.includes(index))liked.push(index);else if(!like)passed++;save();index++;render()}
+function next(like){const gameIndex=activeGameIndex;if(gameIndex==null)return;if(like&&!liked.includes(gameIndex))liked.push(gameIndex);else if(!like)passed++;save();index++;render()}
 function render(){
  save();
  if(tab==="liked"){
@@ -143,10 +143,27 @@ function render(){
   const go=document.getElementById("goDiscover");if(go)go.onclick=()=>setTab("discover");
   return;
  }
- const matches=games.map((g,i)=>({g,i})).filter(x=>x.i>=index&&(filter==="All"||x.g.tag===filter||(filter==="Single Player"&&x.g.players==="Single Player")||(filter==="RPG"&&x.g.genre.includes("RPG"))||(filter==="Family games"&&x.g.family)||(filter==="Action"&&x.g.tag==="ACTION")||(filter==="Adventure"&&x.g.tag==="ADVENTURE")||(filter==="Strategy"&&x.g.tag==="STRATEGY")||(filter==="Simulation"&&x.g.tag==="SIMULATION")||(filter==="Racing"&&x.g.tag==="RACING")||(filter==="Sports"&&x.g.tag==="SPORTS")||(filter==="Sandbox"&&x.g.tag==="SANDBOX")));
- const current=matches[0];
- app.innerHTML=`<div class="row"><b>${tr("headline")}</b><span class="muted small">${Math.min(index+1,games.length)} / ${games.length}</span></div>
- <div class="progress"><div class="bar" style="width:${Math.min(index/games.length*100,100)}%"></div></div>
+ const matches=games.map((g,i)=>({g,i})).filter(({g})=>{
+  const genre=(g.genre||"").toLowerCase(),tag=(g.tag||"").toUpperCase();
+  if(filter==="All")return true;
+  if(filter==="Family games")return !!g.family||tag==="FAMILY";
+  if(filter==="Single Player")return g.players==="Single Player"||tag==="SINGLE";
+  if(filter==="RPG")return tag==="RPG"||genre.includes("rpg");
+  if(filter==="CO-OP")return tag==="CO-OP"||genre.includes("co-op")||genre.includes("coop")||/1[–-]?[468]|players/.test(g.players||"")&&/co-op/i.test(genre);
+  if(filter==="HORROR")return tag==="HORROR"||genre.includes("horror");
+  if(filter==="Action")return tag==="ACTION"||genre.includes("action")||genre.includes("shooter");
+  if(filter==="Adventure")return tag==="ADVENTURE"||genre.includes("adventure")||genre.includes("open world");
+  if(filter==="Strategy")return tag==="STRATEGY"||genre.includes("strategy");
+  if(filter==="Simulation")return tag==="SIMULATION"||genre.includes("simulation")||genre.includes("simulator");
+  if(filter==="Racing")return tag==="RACING"||genre.includes("racing");
+  if(filter==="Sports")return tag==="SPORTS"||genre.includes("sports");
+  if(filter==="Sandbox")return tag==="SANDBOX"||genre.includes("sandbox");
+  return tag===filter;
+ });
+ const current=matches[index]||null;
+ activeGameIndex=current?current.i:null;
+ app.innerHTML=`<div class="row"><b>${tr("headline")}</b><span class="muted small">${current?index+1:0} / ${matches.length}</span></div>
+ <div class="progress"><div class="bar" style="width:${matches.length?Math.min(index/matches.length*100,100):0}%"></div></div>
  <select id="filter"><option value="All">${tr("all")}</option><option value="CO-OP">${tr("coop")}</option><option value="Single Player">${tr("single")}</option><option value="HORROR">${tr("horror")}</option><option value="RPG">${tr("rpg")}</option><option value="Family games">${tr("family")}</option><option value="Action">${lang==="bg"?"Екшън":"Action"}</option><option value="Adventure">${lang==="bg"?"Приключенски":"Adventure"}</option><option value="Strategy">${lang==="bg"?"Стратегия":"Strategy"}</option><option value="Simulation">${lang==="bg"?"Симулация":"Simulation"}</option><option value="Racing">${lang==="bg"?"Състезателни":"Racing"}</option><option value="Sports">${lang==="bg"?"Спортни":"Sports"}</option><option value="Sandbox">Sandbox</option></select>`;
  const sel=document.getElementById("filter");sel.value=filter;sel.onchange=()=>{filter=sel.value;index=0;render()};
  app.innerHTML+=`<form class="steam-search" id="steamSearchForm"><input id="steamSearchInput" type="search" placeholder="${tr("searchPlaceholder")}" autocomplete="off"><button type="submit">${tr("searchButton")}</button></form><div class="steam-results" id="steamResults">${searchMessage?'<div class="muted small">'+searchMessage+'</div>':searchResults.map((item,i)=>'<button type="button" class="steam-result" data-steam-result="'+i+'"><img src="'+item.tiny_image+'" alt=""><span>'+item.name+'<small>Steam · App ID '+item.id+'</small></span></button>').join("")}</div>`;
