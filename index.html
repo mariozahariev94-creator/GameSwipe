@@ -264,23 +264,25 @@ async function playGameplay(g,art){
 }
 function multiplayerDetails(g){
  const modes=[...new Set([...(g.multiplayerModes||[]),...(g.coopModes||[])])];
- const definitions={
-  "Online Co-op": ["Онлайн кооператив","Играете заедно през интернет в една обща сесия."],
-  "Online PvP": ["Онлайн мултиплейър (PvP)","Играчи се състезават или се бият един срещу друг през интернет."],
-  "Multi-player": ["Онлайн/мрежов мултиплейър","Steam посочва мултиплейър поддръжка; точният режим зависи от играта."],
-  "LAN Co-op": ["LAN кооператив","Играете заедно в локална мрежа."],
-  "LAN PvP": ["LAN срещу други играчи","Състезателна игра през локална мрежа."],
-  "Shared/Split Screen Co-op": ["Локален кооператив / Split-screen","Играете на един екран или разделен екран, обикновено на едно устройство."],
-  "Split Screen Co-op": ["Split-screen кооператив","Двама или повече играчи споделят един екран, разделен на отделни изгледи."],
-  "Split Screen": ["Split-screen","Един екран е разделен, за да играят няколко души локално."],
-  "Shared/Split Screen PvP": ["Локален PvP / Split-screen","Играчи се състезават на едно устройство и общ или разделен екран."],
-  "Local Multi-Player": ["Локален мултиплейър","Няколко души играят на едно място, на едно устройство или локална конфигурация."],
-  "Remote Play Together": ["Remote Play Together","Steam позволява локалната мултиплейър игра да се сподели онлайн."],
-  "Remote Play on TV": ["Remote Play на телевизор","Steam поддържа стриймване към телевизор; това само по себе си не означава отделен онлайн режим."],
-  "MMO": ["Масивен онлайн свят (MMO)","Много играчи споделят постоянен онлайн свят или голяма обща игрова среда."]
+ const labels={
+  "Online Co-op":"Онлайн кооператив",
+  "Online PvP":"Онлайн PvP",
+  "Multi-player":"Онлайн мултиплейър",
+  "LAN Co-op":"LAN кооператив",
+  "LAN PvP":"LAN PvP",
+  "Shared/Split Screen Co-op":"Локален кооператив (split-screen)",
+  "Split Screen Co-op":"Локален кооператив (split-screen)",
+  "Split Screen":"Локален split-screen",
+  "Shared/Split Screen PvP":"Локален PvP (split-screen)",
+  "Local Multi-Player":"Локален мултиплейър",
+  "Remote Play Together":"Remote Play Together (през Steam)",
+  "Remote Play on TV":"Remote Play на телевизор",
+  "MMO":"Масивен онлайн свят (MMO)",
+  "Massively Multiplayer":"Масивен онлайн свят (MMO)"
  };
- if(!modes.length)return lang==="bg"?"Мултиплейър режимът още не е потвърден от Steam.":"Steam multiplayer mode has not yet been confirmed.";
- return '<div class="multiplayer-info"><h3>'+ (lang==="bg"?"Как се играе с други хора":"How multiplayer works") +'</h3><div class="mode-list">'+modes.map(mode=>{const d=definitions[mode]||[mode,lang==="bg"?"Режим, посочен в Steam.":"Mode listed by Steam."];return '<div class="mode-item"><span>🎮</span><div><b>'+ (lang==="bg"?d[0]:mode) +'</b><small>'+ (lang==="bg"?d[1]:"Supported multiplayer feature listed by Steam.") +'</small></div></div>'}).join("")+'</div></div>';
+ const known=modes.filter(mode=>labels[mode]||mode==="Massively Multiplayer");
+ if(!known.length)return '<div class="multiplayer-info"><h3>'+ (lang==="bg"?"Мултиплейър режим":"Multiplayer mode") +'</h3><div class="mode-item"><div><b>'+ (lang==="bg"?"Няма потвърдена информация":"Not confirmed") +'</b></div></div></div>';
+ return '<div class="multiplayer-info"><h3>'+ (lang==="bg"?"Тази игра поддържа":"This game supports") +'</h3><div class="mode-list">'+known.map(mode=>'<div class="mode-item"><span>🎮</span><div><b>'+ (lang==="bg"?(labels[mode]||mode):mode) +'</b></div></div>').join("")+'</div></div>';
 }
 function render(forcedFilter){
  if(typeof forcedFilter==="string")filter=forcedFilter;
