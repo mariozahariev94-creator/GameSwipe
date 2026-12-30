@@ -263,7 +263,9 @@ async function playGameplay(g,art){
  }catch(error){console.warn("YouTube gameplay unavailable",error);button.disabled=false;button.textContent="▶";button.title=lang==="bg"?"Видеото не можа да се зареди. Опитай отново.":"Could not load video. Try again.";alert(lang==="bg"?"Не успях да заредя gameplay видео от YouTube. Опитай отново.":"Couldn't load a gameplay video from YouTube. Please try again.");}
 }
 function multiplayerDetails(g){
- const modes=[...new Set([...(g.multiplayerModes||[]),...(g.coopModes||[])])];
+ const rawModes=[...(g.multiplayerModes||[]),...(g.coopModes||[])];
+ // Steam uses both labels for the same shared/split-screen co-op capability.
+ const modes=[...new Set(rawModes.map(mode=>mode==="Split Screen Co-op"?"Shared/Split Screen Co-op":mode))];
  const labels={
   "Online Co-op":"Онлайн кооператив",
   "Online PvP":"Онлайн PvP",
@@ -271,7 +273,6 @@ function multiplayerDetails(g){
   "LAN Co-op":"LAN кооператив",
   "LAN PvP":"LAN PvP",
   "Shared/Split Screen Co-op":"Локален кооператив (split-screen)",
-  "Split Screen Co-op":"Локален кооператив (split-screen)",
   "Split Screen":"Локален split-screen",
   "Shared/Split Screen PvP":"Локален PvP (split-screen)",
   "Local Multi-Player":"Локален мултиплейър",
