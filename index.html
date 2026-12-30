@@ -194,6 +194,15 @@ async function loadSteamData(g){
    g.desc=(d.short_description||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"\\'").replace(/&quot;/g,'"');
     if(requestedLang==="bg")g.desc=await translateDescriptionToBulgarian(g.desc);
    g.genre=(d.genres||[]).map(x=>x.description).join(" · ")||g.genre;
+   // Include online and local/offline multiplayer using Steam's feature categories.
+   const steamCategories=(d.categories||[]).map(x=>String(x.description||"").trim()).filter(Boolean);
+   const multiplayerCategoryNames=[
+    "Multi-player","Online PvP","LAN PvP","Shared/Split Screen PvP",
+    "Online Co-op","LAN Co-op","Shared/Split Screen Co-op",
+    "Local Multi-Player","Remote Play Together","Remote Play on TV"
+   ];
+   g.multiplayerModes=steamCategories.filter(name=>multiplayerCategoryNames.includes(name));
+   if(g.multiplayerModes.length)g.coopModes=[...new Set([...(g.coopModes||[]),...g.multiplayerModes])];
    const p=d.platforms||{};
    g.platform=[p.windows?"PC":null,p.mac?"Mac":null,p.linux?"Linux":null].filter(Boolean).join(" · ")||g.platform;
    g.headerImage=d.header_image||"";
@@ -268,7 +277,13 @@ function render(forcedFilter){
   return;
  }
  const matches=games.map((g,i)=>({g,i})).filter(({g})=>{
-  if(!Array.isArray(g.coopModes)||!g.coopModes.some(mode=>mode==="Online Co-op"||mode==="Split Screen"||mode==="Split Screen Co-op"))return false;
+  const multiplayerModes=Array.isArray(g.coopModes)?g.coopModes:[];
+  const hasOnlineOrLocalMultiplayer=multiplayerModes.some(mode=>[
+   "Online Co-op","Online PvP","Multi-player","LAN Co-op","LAN PvP",
+   "Split Screen","Split Screen Co-op","Shared/Split Screen PvP",
+   "Shared/Split Screen Co-op","Local Multi-Player","Remote Play Together","Remote Play on TV"
+  ].includes(mode));
+  if(!hasOnlineOrLocalMultiplayer)return false;
   const genre=(g.baseGenre||g.genre||"").toLowerCase();
   const tag=(g.tag||"").toUpperCase();
   // Core genres use curated catalog tags only. Steam's broad/secondary genres
