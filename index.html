@@ -269,7 +269,7 @@ function multiplayerDetails(g){
  const labels={
   "Online Co-op":"Онлайн кооператив",
   "Online PvP":"Онлайн PvP",
-  "Multi-player":"Онлайн мултиплейър",
+  "Multi-player":"Мултиплейър (типът не е уточнен)",
   "LAN Co-op":"LAN кооператив",
   "LAN PvP":"LAN PvP",
   "Shared/Split Screen Co-op":"Локален кооператив (split-screen)",
@@ -281,7 +281,10 @@ function multiplayerDetails(g){
   "MMO":"Масивен онлайн свят (MMO)",
   "Massively Multiplayer":"Масивен онлайн свят (MMO)"
  };
- const known=modes.filter(mode=>labels[mode]||mode==="Massively Multiplayer");
+ // The generic Steam "Multi-player" category is redundant when a specific mode is available.
+ const specificModes=modes.filter(mode=>mode!=="Multi-player");
+ const displayModes=specificModes.length?specificModes:modes;
+ const known=displayModes.filter(mode=>labels[mode]||mode==="Massively Multiplayer");
  if(!known.length)return '<div class="multiplayer-info"><h3>'+ (lang==="bg"?"Мултиплейър режим":"Multiplayer mode") +'</h3><div class="mode-item"><div><b>'+ (lang==="bg"?"Няма потвърдена информация":"Not confirmed") +'</b></div></div></div>';
  return '<div class="multiplayer-info"><h3>'+ (lang==="bg"?"Тази игра поддържа":"This game supports") +'</h3><div class="mode-list">'+known.map(mode=>'<div class="mode-item"><span>🎮</span><div><b>'+ (lang==="bg"?(labels[mode]||mode):mode) +'</b></div></div>').join("")+'</div></div>';
 }
